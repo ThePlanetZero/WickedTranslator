@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wicked Cipher</title>
+<link rel="icon" type="image/x-icon" href="Icon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg: #0a0a0d;
+    --bg-raised: #131318;
+    --ink: #d7dbe0;
+    --ink-dim: #767c88;
+    --stone: #2a2c34;
+    --stone-line: #212228;
+    --gold: #a8324a;
+    --gold-bright: #e14d68;
+    --shadow-deep: rgba(0,0,0,0.55);
+  }
+
+  *{ box-sizing: border-box; }
+
+  html, body{
+    background: var(--bg);
+    color: var(--ink);
+  }
+
+  body{
+    margin: 0;
+    font-family: 'Spectral', Georgia, serif;
+    padding: 64px 24px 80px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  .container{
+    max-width: 720px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  header{
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .eyebrow{
+    font-family: 'Cinzel', serif;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    font-size: 11px;
+    color: var(--ink-dim);
+    margin: 0 0 14px;
+  }
+
+  h1{
+    font-family: 'Cinzel', serif;
+    font-weight: 600;
+    font-size: clamp(28px, 5vw, 40px);
+    letter-spacing: 0.03em;
+    margin: 0 0 12px;
+    color: var(--ink);
+  }
+
+  .sub{
+    color: var(--ink-dim);
+    font-size: 15px;
+    max-width: 46ch;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  .sub .glyph-inline{
+    color: var(--gold-bright);
+    font-size: 17px;
+  }
+
+  /* ---- translator panel ---- */
+
+  .panel{
+    background: var(--bg-raised);
+    border: 1px solid var(--stone-line);
+    border-radius: 10px;
+    padding: 6px;
+  }
+
+  .field{
+    padding: 22px 22px 16px;
+    position: relative;
+  }
+
+  .field + .field{
+    border-top: 1px solid var(--stone-line);
+  }
+
+  .field-label{
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+  }
+
+  .field-label span:first-child{
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+
+  textarea{
+    width: 100%;
+    min-height: 108px;
+    resize: vertical;
+    background: transparent;
+    color: var(--ink);
+    border: none;
+    outline: none;
+    font-family: 'Spectral', serif;
+    font-size: 21px;
+    line-height: 1.5;
+    padding: 0;
+  }
+
+  textarea::placeholder{
+    color: #4c4f58;
+    font-style: italic;
+  }
+
+  #output{
+    min-height: 108px;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    font-size: 22px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  #output.is-empty::before{
+    content: attr(data-placeholder);
+    color: #4c4f58;
+    font-style: italic;
+    font-size: 16px;
+  }
+
+  .out-char{
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(4px);
+    animation: carve 0.4s ease forwards;
+  }
+
+  @keyframes carve{
+    to{ opacity: 1; transform: translateY(0); }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .out-char{ animation: none; opacity: 1; transform: none; }
+  }
+
+  /* swap medallion sitting on the divider */
+
+  .swap-row{
+    display: flex;
+    justify-content: center;
+    margin-top: -17px;
+    margin-bottom: -17px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .swap-btn{
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 1px solid var(--stone-line);
+    color: var(--ink-dim);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color 0.2s ease, color 0.2s ease;
+  }
+
+  .swap-btn:hover{
+    border-color: var(--gold);
+    color: var(--gold-bright);
+  }
+
+  .swap-btn svg{
+    width: 16px;
+    height: 16px;
+  }
+
+  .swap-btn:focus-visible{
+    outline: 2px solid var(--gold-bright);
+    outline-offset: 3px;
+  }
+
+  /* toolbar under panel */
+
+  .toolbar{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 22px 20px;
+    gap: 12px;
+  }
+
+  .mode-note{
+    font-size: 13px;
+    color: var(--ink-dim);
+    font-style: italic;
+  }
+
+  .mode-note strong{
+    color: var(--gold-bright);
+    font-style: normal;
+  }
+
+  .actions{
+    display: flex;
+    gap: 8px;
+  }
+
+  button.util{
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    background: transparent;
+    color: var(--ink-dim);
+    border: 1px solid var(--stone-line);
+    border-radius: 7px;
+    padding: 9px 14px;
+    cursor: pointer;
+    transition: border-color 0.2s ease, color 0.2s ease;
+  }
+
+  button.util:hover{
+    border-color: var(--gold);
+    color: var(--gold-bright);
+  }
+
+  button.util:focus-visible{
+    outline: 2px solid var(--gold-bright);
+    outline-offset: 2px;
+  }
+
+  button.util.copied{
+    border-color: var(--gold);
+    color: var(--gold-bright);
+  }
+
+  /* ---- reference grid ---- */
+
+  h2{
+    font-family: 'Cinzel', serif;
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    text-align: center;
+    color: var(--ink-dim);
+    margin: 64px 0 22px;
+  }
+
+  .grid{
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+  }
+
+  @media (max-width: 640px){
+    .grid{ grid-template-columns: repeat(4, 1fr); }
+  }
+
+  .tile{
+    background: var(--bg-raised);
+    border: 1px solid var(--stone-line);
+    border-radius: 8px;
+    padding: 12px 4px 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+  }
+
+  .tile:hover{
+    border-color: var(--gold);
+  }
+
+  .tile:focus-visible{
+    outline: 2px solid var(--gold-bright);
+    outline-offset: 2px;
+  }
+
+  .tile .glyph{
+    font-size: 24px;
+    color: var(--gold-bright);
+    display: block;
+  }
+
+  .tile .letter{
+    font-family: 'Cinzel', serif;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--ink-dim);
+    display: block;
+    margin-top: 6px;
+  }
+
+  footer{
+    text-align: center;
+    margin-top: 40px;
+    font-size: 12px;
+    color: #45474e;
+    font-style: italic;
+  }
+
+  footer img{
+    display: block;
+    margin: 10px auto 0;
+    opacity: 0.7;
+  }
+
+  .sr-only{
+    position: absolute;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden;
+    clip: rect(0,0,0,0);
+    white-space: nowrap;
+    border: 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header>
+    <h1>Wicked Translator</h1>
+  </header>
+
+  <div class="panel">
+
+    <div class="field">
+      <div class="field-label">
+        <span>Input</span>
+      </div>
+      <textarea id="input" placeholder="Write something…" autofocus></textarea>
+    </div>
+
+    <div class="swap-row">
+      <button class="swap-btn" id="swapBtn" title="Swap direction" aria-label="Swap translation direction">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 3v10a2 2 0 0 1-2 2H4"/>
+          <path d="M8 6 4 2 0 6" transform="translate(4,0)"/>
+          <path d="M7 21V11a2 2 0 0 1 2-2h11"/>
+          <path d="M16 8l4 4-4 4" transform="translate(0,6)"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="field">
+      <div class="field-label">
+        <span>Output</span>
+      </div>
+      <div id="output" class="is-empty" data-placeholder="Translation appears here…" aria-live="polite"></div>
+    </div>
+
+    <div class="toolbar">
+      <p class="mode-note" id="modeNote">Reading as <strong>text → glyphs</strong></p>
+      <div class="actions">
+        <button class="util" id="copyBtn">Copy</button>
+        <button class="util" id="clearBtn">Clear</button>
+      </div>
+    </div>
+
+  </div>
+
+  <h2>Reference</h2>
+  <div class="grid" id="grid"></div>
+
+  <footer>
+    Unmapped characters — spaces, numbers, punctuation — pass through unchanged.
+    <img src="Icon.png" alt="" width="20" height="20">
+  </footer>
+
+</div>
+
+<script>
+const letters = "abcdefghijklmnopqrstuvwxyz".split("");
+
+const symbols = [
+"𓐮","𓐭","𓋢","𓋝","𓋜","𓋛","𓋚","𓋙","𓋍","𓋌","𓋈","𓋇",
+"𓋆","𓋅","𓊿","𓊾","𓊗","𓊖","𓉤","𓉣","𓉢","𓉡","𓃀","𓂾","𓂽","𓂻"
+];
+
+const toSymbol = {};
+const toLetter = {};
+
+letters.forEach((l, i) => {
+  toSymbol[l] = symbols[i];
+  toLetter[symbols[i]] = l;
+});
+
+const symbolSet = new Set(symbols);
+
+const input = document.getElementById("input");
+const output = document.getElementById("output");
+const modeNote = document.getElementById("modeNote");
+const swapBtn = document.getElementById("swapBtn");
+const copyBtn = document.getElementById("copyBtn");
+const clearBtn = document.getElementById("clearBtn");
+const grid = document.getElementById("grid");
+
+// direction: 'toSymbols' | 'toLetters' | null (auto-detect)
+let manualDirection = null;
+
+function detectDirection(text){
+  if(manualDirection) return manualDirection;
+  for(const ch of text){
+    if(symbolSet.has(ch)) return "toLetters";
+    if(/[a-zA-Z]/.test(ch)) return "toSymbols";
+  }
+  return "toSymbols";
+}
+
+function render(){
+  const raw = input.value;
+  const dir = detectDirection(raw);
+
+  modeNote.innerHTML = dir === "toSymbols"
+    ? 'Reading as <strong>text → glyphs</strong>'
+    : 'Reading as <strong>glyphs → text</strong>';
+
+  output.innerHTML = "";
+  output.classList.toggle("is-empty", raw.length === 0);
+
+  if(raw.length === 0) return;
+
+  const frag = document.createDocumentFragment();
+  let i = 0;
+
+  for(const ch of raw){
+    const span = document.createElement("span");
+    span.className = "out-char";
+    span.style.animationDelay = (i * 12) + "ms";
+
+    if(ch === "\n"){
+      frag.appendChild(document.createElement("br"));
+      i++;
+      continue;
+    }
+
+    if(dir === "toSymbols"){
+      const lower = ch.toLowerCase();
+      span.textContent = toSymbol[lower] || ch;
+    } else {
+      span.textContent = toLetter[ch] || ch;
+    }
+
+    frag.appendChild(span);
+    i++;
+  }
+
+  output.appendChild(frag);
+}
+
+input.addEventListener("input", render);
+
+swapBtn.addEventListener("click", () => {
+  const currentDir = detectDirection(input.value);
+  const outText = output.textContent;
+
+  manualDirection = currentDir === "toSymbols" ? "toLetters" : "toSymbols";
+  input.value = outText;
+  render();
+  input.focus();
+});
+
+copyBtn.addEventListener("click", async () => {
+  const text = output.textContent;
+  if(!text) return;
+  try{
+    await navigator.clipboard.writeText(text);
+    copyBtn.textContent = "Copied";
+    copyBtn.classList.add("copied");
+    setTimeout(() => {
+      copyBtn.textContent = "Copy";
+      copyBtn.classList.remove("copied");
+    }, 1400);
+  }catch(e){
+    copyBtn.textContent = "Press ⌘/Ctrl+C";
+    setTimeout(() => copyBtn.textContent = "Copy", 1600);
+  }
+});
+
+clearBtn.addEventListener("click", () => {
+  input.value = "";
+  manualDirection = null;
+  render();
+  input.focus();
+});
+
+// build reference grid
+letters.forEach((l, i) => {
+  const tile = document.createElement("button");
+  tile.className = "tile";
+  tile.type = "button";
+  tile.title = `Copy ${symbols[i]}`;
+  tile.innerHTML = `<span class="glyph">${symbols[i]}</span><span class="letter">${l.toUpperCase()}</span>`;
+
+  tile.addEventListener("click", async () => {
+    try{
+      await navigator.clipboard.writeText(symbols[i]);
+      const glyphEl = tile.querySelector(".glyph");
+      const original = glyphEl.textContent;
+      glyphEl.textContent = "✓";
+      setTimeout(() => glyphEl.textContent = original, 700);
+    }catch(e){}
+  });
+
+  grid.appendChild(tile);
+});
+
+render();
+</script>
+
+</body>
+</html>
